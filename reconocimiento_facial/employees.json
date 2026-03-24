@@ -1,0 +1,12 @@
+{
+  "employees": [
+    {
+      "id": "USR-001",
+      "nombre": "Angel Manuel Martinez Pastor",
+      "edad": 21,
+      "carrera": "Ingenieria en Software",
+      "departamento": "CID",
+      "imagen": "C:\\Users\\Manuel\\Desktop\\reconocimientoFacial\\manuel.jpeg"
+    }
+  ]
+}
