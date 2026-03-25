@@ -1,155 +1,68 @@
-"""
-paso2_registro.py
-Registro de usuarios con foto existente.
-Guarda los datos en employees.json y verifica que el rostro sea detectable.
-"""
-
 import cv2
-import json
-from pathlib import Path
-from PIL import Image
 import numpy as np
 
 
-# Archivos de datos
-JSON_PATH = Path("employees.json")
-CASCADE_PATH = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-detector = cv2.CascadeClassifier(CASCADE_PATH)
+class detectarCara:
+
+    def __init__(self):
+        self.cap = cv2.VideoCapture(0)
+        _, self.frame = self.cap.read()
+
+        cv2.namedWindow('Sistema de Acceso Facial')
+
+        #detector de rostros Haar Cascade (incluido en OpenCV)
+        cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+        self.detector = cv2.CascadeClassifier(cascade_path)
+
+    def empezarDeteccion(self):
+        print("[OK] Cámara activa. Presiona ESC para salir.")
+
+        while True:
+            ret, self.frame = self.cap.read()
+
+            if not ret:
+                print("Algo salió mal. \nNo se pudo leer el frame de la cámara.")
+                break
+
+            vis = self.frame.copy()
+
+            #convertir a escala de grises (requerido por el detector Haar)
+            gris = cv2.cvtColor(self.frame, cv2.COLOR_BGR2GRAY)
+
+            #detectar rostros en el frame
+            rostros = self.detector.detectMultiScale(
+                gris,
+                scaleFactor=1.1,   #escala de reducción en cada pasada
+                minNeighbors=5,    #detecciones mínimas para confirmar un rostro
+                minSize=(60, 60)   #tamaño mínimo del rostro en píxeles
+            )
+
+            #dibujar recuadro verde sobre cada rostro detectado
+            for (x, y, w, h) in rostros:
+                cv2.rectangle(vis, (x, y), (x + w, y + h), (0, 200, 80), 2)
+                cv2.putText(
+                    vis, "Rostro detectado",
+                    (x, y - 10),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 200, 80), 2
+                )
+
+            #contador de rostros en pantalla
+            cv2.putText(
+                vis, f"Rostros: {len(rostros)}  |  ESC para salir",
+                (10, 30),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2
+            )
+
+            cv2.imshow('Sistema de Acceso Facial', vis)
+
+            #esc para salir (igual que tu código original)
+            if cv2.waitKey(5) == 27:
+                print("Sistema detenido.")
+                break
+
+        self.cap.release()
+        cv2.destroyAllWindows()
 
 
-# ── Carga y guardado ─────────────────────────────────────────────────────────
-
-def cargar_usuarios() -> list:
-    """Carga la lista de usuarios desde el JSON, o retorna lista vacía."""
-    if JSON_PATH.exists():
-        with open(JSON_PATH, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        return data.get("employees", [])
-    return []
-
-
-def guardar_usuarios(usuarios: list) -> None:
-    """Guarda la lista de usuarios en el JSON."""
-    with open(JSON_PATH, "w", encoding="utf-8") as f:
-        json.dump({"employees": usuarios}, f, ensure_ascii=False, indent=2)
-
-
-def generar_id(usuarios: list) -> str:
-    """Genera un ID único correlativo."""
-    if not usuarios:
-        return "USR-001"
-    ultimo = max(int(u["id"].split("-")[1]) for u in usuarios)
-    return f"USR-{ultimo + 1:03d}"
-
-
-# ── Validación de imagen ─────────────────────────────────────────────────────
-
-def verificar_rostro(ruta_imagen: str) -> bool:
-    """Verifica que la imagen contenga al menos un rostro detectable."""
-    img = Image.open(ruta_imagen).convert("L")
-    arr = np.array(img, dtype=np.uint8)
-    rostros = detector.detectMultiScale(arr, scaleFactor=1.1, minNeighbors=5, minSize=(40, 40))
-    return len(rostros) > 0
-
-
-def mostrar_preview(ruta_imagen: str, nombre: str) -> None:
-    """Muestra una ventana con la foto registrada."""
-    img = cv2.imread(ruta_imagen)
-    if img is None:
-        return
-
-    h, w = img.shape[:2]
-    if w > 400:
-        escala = 400 / w
-        img = cv2.resize(img, (400, int(h * escala)))
-
-    cv2.putText(img, nombre, (10, 25),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 200, 80), 2)
-    cv2.putText(img, "Presiona cualquier tecla para continuar", (10, 50),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1)
-
-    cv2.imshow("Preview - Usuario registrado", img)
-    cv2.waitKey(0)
-    cv2.destroyAllWindows()
-
-
-# ── Registro principal ───────────────────────────────────────────────────────
-
-def registrar_usuario() -> None:
-
-    separador = "=" * 50
-    print(f"\n{separador}")
-    print("  REGISTRO DE NUEVO USUARIO")
-    print(f"{separador}\n")
-
-    # Cargar usuarios existentes
-    usuarios = cargar_usuarios()
-    nuevo_id = generar_id(usuarios)
-    print(f"  ID asignado automáticamente: {nuevo_id}\n")
-
-    # Datos
-    nombre = input("  Nombre completo    : ").strip()
-    if not nombre:
-        print("[ERROR] El nombre no puede estar vacío.")
-        return
-
-    edad_str = input("  Edad               : ").strip()
-    try:
-        edad = int(edad_str)
-    except ValueError:
-        print("[ERROR] La edad debe ser un número.")
-        return
-
-    carrera = input("  Carrera            : ").strip()
-    departamento = input("  Departamento       : ").strip()
-
-    # Imagen
-    print("\n  Ingresa la ruta completa de la foto.")
-    print("  Ejemplo: C:\\Users\\Manuel\\Pictures\\foto.jpg")
-    ruta = input("  Ruta de la imagen  : ").strip().strip('"')
-
-    if not Path(ruta).exists():
-        print(f"\n[ERROR] No se encontró el archivo: {ruta}")
-        return
-
-    print("\n  Verificando rostro en la imagen...")
-    if not verificar_rostro(ruta):
-        print("[ERROR] No se detectó ningún rostro en la imagen.")
-        print("  Usa una foto donde tu cara sea visible y bien iluminada.")
-        return
-
-    print("  [OK] Rostro detectado correctamente.")
-
-    # Crear usuario
-    nuevo_usuario = {
-        "id": nuevo_id,
-        "nombre": nombre,
-        "edad": edad,
-        "carrera": carrera,
-        "departamento": departamento,
-        "imagen": ruta
-    }
-
-    # Guardar
-    usuarios.append(nuevo_usuario)
-    guardar_usuarios(usuarios)
-
-    # Confirmación
-    print(f"\n{separador}")
-    print("  USUARIO REGISTRADO EXITOSAMENTE")
-    print(separador)
-    print(f"  ID          : {nuevo_id}")
-    print(f"  Nombre      : {nombre}")
-    print(f"  Edad        : {edad} años")
-    print(f"  Carrera     : {carrera}")
-    print(f"  Departamento: {departamento}")
-    print(f"  Imagen      : {ruta}")
-    print(f"  Total en sistema: {len(usuarios)} usuario(s)")
-    print(f"{separador}\n")
-
-    # Preview
-    mostrar_preview(ruta, nombre)
-
-
-if __name__ == "__main__":
-    registrar_usuario()
+if __name__ == '__main__':
+    detectarCara().start_detecting()
