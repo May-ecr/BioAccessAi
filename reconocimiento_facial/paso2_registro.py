@@ -12,7 +12,8 @@ import numpy as np
 
 
 # Archivos de datos
-JSON_PATH = Path("employees.json")
+BASE_DIR = Path(__file__).resolve().parent
+JSON_PATH = BASE_DIR / "employees.json"
 CASCADE_PATH = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
 detector = cv2.CascadeClassifier(CASCADE_PATH)
 
@@ -129,6 +130,7 @@ def registrar_usuario() -> None:
         "departamento": departamento,
         "imagen": ruta
     }
+
 
     # Guardar
     usuarios.append(nuevo_usuario)
