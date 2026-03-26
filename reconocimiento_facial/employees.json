@@ -7,6 +7,14 @@
       "carrera": "Ingenieria en Software",
       "departamento": "CID",
       "imagen": "C:\\Users\\Manuel\\Desktop\\reconocimientoFacial\\manuel.jpeg"
+    },
+    {
+      "id": "USR-002",
+      "nombre": "Jazmin Alejandra Gutierrez Morales",
+      "edad": 20,
+      "carrera": "Ingenieria en Software",
+      "departamento": "CID",
+      "imagen": "c:\\Users\\jazmi\\OneDrive\\Desktop\\reconocimientoFacial\\jazmin.jpeg"
     }
   ]
 }
