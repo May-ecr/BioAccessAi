@@ -11,13 +11,17 @@ import json
 import numpy as np
 from pathlib import Path
 from PIL import Image
+import face_recognition #libreria que sustituye a LBPH
+import pickle #es para que guarde el entrenamiento y no lo haga vada vez que se ejecuta 
 
 
 # ── Configuración ────────────────────────────────────────────────────────────
-JSON_PATH       = Path("employees.json")
+BASE_DIR = Path(__file__).resolve().parent
+JSON_PATH = BASE_DIR / "employees.json"
 CASCADE_PATH    = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-UMBRAL          = 70
-COOLDOWN_MAX    = 90
+UMBRAL          = 40 #umbral de aceptacion 
+COOLDOWN_MAX    = 90 #evita que detecte muchas veces seguidas 
+ENCODINGS_PATH = BASE_DIR / "encodings.pkl"#damos la dirección en la q se guardaran los datos del entrenamiento 
 
 # Colores BGR
 COLOR_PERMITIDO = (0, 200, 80)
@@ -25,8 +29,51 @@ COLOR_DENEGADO  = (0, 50, 220)
 COLOR_BORDE     = (200, 200, 200)
 
 
+######   guardar entrenamiento 
+
+def guardarEncodings(encodings, nombres):
+    with open(ENCODINGS_PATH, "wb") as f:
+        pickle.dump({"encodings": encodings, "nombres": nombres}, f)
+
+
+############ cargamos la infromacion guardada 
+def cargarEncodings():
+    if not ENCODINGS_PATH.exists():
+        return None, None
+    
+    with open(ENCODINGS_PATH, "rb") as f:
+        data = pickle.load(f)
+    
+    return data["encodings"], data["nombres"]
+
 # ── Carga de datos ───────────────────────────────────────────────────────────
 
+def cargarBaseDeDatos(usuarios):
+    encodings = []
+    nombres = []
+    print("[INFO] cargando base de datos...")
+    
+    for usuario in usuarios:
+        carpeta = Path(usuario["carpeta"])
+
+        for ruta in carpeta.glob("*"):
+            if ruta.suffix.lower() not in [".jpg", ".png", ".jpeg"]:
+                continue
+            imagen = face_recognition.load_image_file(str(ruta)) #esta linea 
+            caras = face_recognition.face_encodings(imagen) #y esa, convierten la cara en un vector matematico 
+
+            if len(caras) == 0:
+                print(f"[AVISO] no se detectó rostro en {ruta}")
+                continue
+
+            encodings.append(caras[0])
+            nombres.append(usuario["nombre"])
+
+        print(f"[OK] {usuario['nombre']} cargando")
+
+    return encodings, nombres
+
+        
 def cargar_usuarios() -> list:
     if not JSON_PATH.exists():
         print("[ERROR] No se encontró employees.json.")
@@ -37,44 +84,6 @@ def cargar_usuarios() -> list:
 
 
 # ── Entrenamiento LBPH ───────────────────────────────────────────────────────
-
-def entrenar_reconocedor(usuarios: list):
-    detector  = cv2.CascadeClassifier(CASCADE_PATH)
-    faces     = []
-    labels    = []
-    id_map    = {}
-
-    print("\n[INFO] Entrenando reconocedor con usuarios registrados...")
-
-    for idx, usuario in enumerate(usuarios):
-        ruta = Path(usuario["imagen"])
-        if not ruta.exists():
-            print(f"  [AVISO] Imagen no encontrada: {ruta} — omitiendo {usuario['nombre']}")
-            continue
-
-        img_gris = np.array(Image.open(ruta).convert("L"), dtype=np.uint8)
-        rostros  = detector.detectMultiScale(img_gris, 1.1, 5, minSize=(40, 40))
-
-        if len(rostros) == 0:
-            print(f"  [AVISO] Sin rostro detectable en: {ruta} — omitiendo {usuario['nombre']}")
-            continue
-
-        x, y, w, h = rostros[0]
-        faces.append(img_gris[y:y+h, x:x+w])
-        labels.append(idx)
-        id_map[idx] = usuario["id"]
-
-        print(f"  [OK] {usuario['nombre']} ({usuario['id']})")
-
-    if not faces:
-        print("[ERROR] No se pudo entrenar con ninguna imagen.")
-        exit()
-
-    recognizer = cv2.face.LBPHFaceRecognizer_create()
-    recognizer.train(faces, np.array(labels))
-
-    print(f"[INFO] Listo — {len(faces)} usuario(s) en el sistema.\n")
-    return recognizer, id_map
 
 
 # ── Overlay de resultado ─────────────────────────────────────────────────────
@@ -107,33 +116,44 @@ def dibujar_resultado(frame, x, y, w, h, usuario, color):
 
 # ── Clase principal ───────────────────────────────────────────────────────────
 
-class SistemaAcceso:
+class SistemaAcceso: 
 
-    def __init__(self):
+    def __init__(self): #constructor de la clase 
+
+        ###aqui es donde se hace el entrenamiento, esta es la parte que tarda (como unos 40-60 segundos )
         self.cap       = cv2.VideoCapture(0)
         _, self.frame  = self.cap.read()
         cv2.namedWindow("Sistema de Acceso Facial")
 
         self.detector  = cv2.CascadeClassifier(CASCADE_PATH)
         self.usuarios  = cargar_usuarios()
-        self.recognizer, self.id_map = entrenar_reconocedor(self.usuarios)
+        #self.recognizer, self.id_map = entrenar_reconocedor(self.usuarios) reemplazamos este entrenamiento por el nuevo
+        #self.encodings, self.nombres = cargarBaseDeDatos(self.usuarios)
 
+        #este bloque es para general el pkl 
+
+        self.encodings, self.nombres = cargarEncodings()
+        if self.encodings is None:
+            print("[INFO] Generando encodings por primera vez...")
+            self.encodings, self.nombres = cargarBaseDeDatos(self.usuarios)
+            guardarEncodings(self.encodings, self.nombres)
+        else:
+            print("[INFO] Encodings cargados desde el archivo :)")
         self.ultimo_resultado  = None
         self.ultimo_box        = None
         self.cooldown          = 0
-
-    def buscar_usuario(self, label: int) -> dict | None:
-        if label in self.id_map:
-            uid = self.id_map[label]
-            for usuario in self.usuarios:
-                if usuario["id"] == uid:
-                    return usuario
+    
+    def buscar_usuario_por_nombre(self, nombre):
+        for usuario in self.usuarios:
+            if usuario["nombre"] == nombre:
+                return usuario
         return None
+    
 
     def start(self):
         print("[INFO] Sistema activo. Presiona ESC para salir.\n")
 
-        while True:
+        while True:#otro loop infinito 
             ret, self.frame = self.cap.read()
             if not ret:
                 break
@@ -141,23 +161,54 @@ class SistemaAcceso:
             vis  = self.frame.copy()
             gris = cv2.cvtColor(self.frame, cv2.COLOR_BGR2GRAY)
 
-            rostros = self.detector.detectMultiScale(
+            rostros = self.detector.detectMultiScale( #detectamos el rostro 
                 gris, scaleFactor=1.1, minNeighbors=5, minSize=(60, 60)
             )
 
-            # ── Identificación ──
-            if len(rostros) > 0 and self.cooldown == 0:
+        
+            if len(rostros) > 0 and self.cooldown == 0: #si hay un rostro procedemos con la identificacion 
                 x, y, w, h = rostros[0]
-                face_roi = gris[y:y+h, x:x+w]
-                label, conf = self.recognizer.predict(face_roi)
+                margen = int(0.2 * w)###igual normalizamos la fotos para tener un buen dataset
 
-                if conf <= UMBRAL:
-                    usuario = self.buscar_usuario(label)
-                    self.ultimo_resultado = usuario
-                    print(f"[✓] PERMITIDO — {usuario['nombre']} ({usuario['id']})  confianza: {conf:.1f}")
-                else:
-                    self.ultimo_resultado = "denegado"
-                    print(f"[✗] DENEGADO — rostro no reconocido  confianza: {conf:.1f}")
+                x1 = max(x - margen, 0)
+                y1 = max(x - margen, 0)
+                x2 = x + w + margen
+                y2 = y + h + margen
+
+
+                face_roi = gris[y1:y2, x1:x2] #recorytamos la foto y nos quedamos unicacmente con el rostro 
+
+                if face_roi is None or face_roi.size == 0:
+                    continue
+
+                face_roi = cv2.resize(face_roi, (150, 150))
+                face_roi = cv2.equalizeHist(face_roi)
+                #label, conf = self.recognizer.predict(face_roi)
+
+                rgb = cv2.cvtColor(self.frame, cv2.COLOR_BGR2RGB)
+
+                caras = face_recognition.face_locations(rgb) #encontramos las caras 
+                encodings = face_recognition.face_encodings(rgb, caras)
+
+                for (top, right, bottom, lefth), encoding in zip(caras, encodings):
+                   distancias = face_recognition.face_distance(self.encodings, encoding) # y comparamos con las que hay en la BD
+                   #se basa en distancias como nos enseño lulu, si la distancia es pequeña entonces es esa persona 
+
+                   if len(distancias) > 0:
+                       mejor = np.argmin(distancias) #se elige la mejor coincidencia 
+                       distancia = distancias[mejor]
+                       print(f"Distancia: {distancia:.2f}")#para debbugear
+
+                       if distancia < 0.5: #si se cumple con esta distancia entonces la perosona esta en la BD 
+                           nombre = self.nombres[mejor]
+                           #self.ultimo_resultado = nombre
+                           usuario = self.buscar_usuario_por_nombre(nombre)
+                           self.ultimo_resultado = usuario #guardamos el resultado 
+                           print(f"[] PERMITIDO -- {nombre}")
+                       else:
+                           self.ultimo_resultado = "denegado"
+                           print("[] DENEGADO -- desconocido")
+                           
 
                 self.ultimo_box = (x, y, w, h)
                 self.cooldown   = COOLDOWN_MAX
@@ -190,6 +241,7 @@ class SistemaAcceso:
 
         self.cap.release()
         cv2.destroyAllWindows()
+        cv2.imshow("Cara en vivo", face_roi)
 
 
 if __name__ == "__main__":

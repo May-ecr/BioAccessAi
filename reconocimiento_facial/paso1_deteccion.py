@@ -5,33 +5,33 @@ Basado en la clase ObjectTracker del usuario, adaptada para rostros.
 Presiona ESC para salir.
 """
 
-import cv2
-import numpy as np
+import cv2 #libreria que nos ayuda con los arreglos 
+import numpy as np #libreria para usar la cámara y la visión artificial.
 
 
-class FaceDetector:
+class FaceDetector: #esta clase encapsula todo el sistema 
 
-    def __init__(self):
-        self.cap = cv2.VideoCapture(0)
-        _, self.frame = self.cap.read()
+    def __init__(self): #este seria el constructor de la clase
+        self.cap = cv2.VideoCapture(0) #abrimos la webcam
+        _, self.frame = self.cap.read()#y leemos el primer frame 
 
-        cv2.namedWindow('Sistema de Acceso Facial')
+        cv2.namedWindow('Sistema de Acceso Facial') #creamos una ventana 
 
         # Detector de rostros Haar Cascade (incluido en OpenCV, sin instalación extra)
-        cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+        cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml" #aqui cargamos el detector de rostros haarCascade
         self.detector = cv2.CascadeClassifier(cascade_path)
 
-    def start_detecting(self):
+    def start_detecting(self): #este es el método principal 
         print("[OK] Cámara activa. Presiona ESC para salir.")
 
-        while True:
-            ret, self.frame = self.cap.read()
+        while True: #con este while creamos un loop infiinito para el video en tiempo real 
+            ret, self.frame = self.cap.read() #ret es para indicar que la camara funciona bien
 
-            if not ret:
+            if not ret:#aqui validamos que algo sale mal con la camara o el video envien un mensaje, asi no truena el codigo
                 print("[ERROR] No se pudo leer el frame de la cámara.")
                 break
 
-            vis = self.frame.copy()
+            vis = self.frame.copy() #copia para dinujar 
 
             # Convertir a escala de grises (requerido por el detector Haar)
             gris = cv2.cvtColor(self.frame, cv2.COLOR_BGR2GRAY)

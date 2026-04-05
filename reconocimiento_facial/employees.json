@@ -2,19 +2,11 @@
   "employees": [
     {
       "id": "USR-001",
-      "nombre": "Angel Manuel Martinez Pastor",
-      "edad": 21,
-      "carrera": "Ingenieria en Software",
-      "departamento": "CID",
-      "imagen": "C:\\Users\\Manuel\\Desktop\\reconocimientoFacial\\manuel.jpeg"
-    },
-    {
-      "id": "USR-002",
-      "nombre": "Jazmin Alejandra Gutierrez Morales",
+      "nombre": "Mayra Elizabeth Cervantes Rios",
       "edad": 20,
-      "carrera": "Ingenieria en Software",
+      "carrera": "ISW",
       "departamento": "CID",
-      "imagen": "c:\\Users\\jazmi\\OneDrive\\Desktop\\reconocimientoFacial\\jazmin.jpeg"
+      "carpeta": "C:\\Escritorio\\proyecto final\\reconocimientoFacial\\reconocimiento_facial\\data\\elizabeth"
     }
   ]
 }

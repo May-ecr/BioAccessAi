@@ -1,7 +1,8 @@
 """
 paso2_registro.py
 Registro de usuarios con foto existente.
-Guarda los datos en employees.json y verifica que el rostro sea detectable.
+Guarda los datos en empl
+oyees.json y verifica que el rostro sea detectable.
 """
 
 import cv2
@@ -12,15 +13,15 @@ import numpy as np
 
 
 # Archivos de datos
-BASE_DIR = Path(__file__).resolve().parent
-JSON_PATH = BASE_DIR / "employees.json"
+BASE_DIR = Path(__file__).resolve().parent #esta ruta
+JSON_PATH = BASE_DIR / "employees.json"#y esta sirve para guardar la infromacion del json en la msima carpeta 
 CASCADE_PATH = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-detector = cv2.CascadeClassifier(CASCADE_PATH)
+detector = cv2.CascadeClassifier(CASCADE_PATH) #y aqui creamos el detector 
 
 
 # ── Carga y guardado ─────────────────────────────────────────────────────────
 
-def cargar_usuarios() -> list:
+def cargar_usuarios() -> list: #funcion para cargar usuarios, si hay los lee y si no la lista se carga como vacia 
     """Carga la lista de usuarios desde el JSON, o retorna lista vacía."""
     if JSON_PATH.exists():
         with open(JSON_PATH, "r", encoding="utf-8") as f:
@@ -29,28 +30,26 @@ def cargar_usuarios() -> list:
     return []
 
 
-def guardar_usuarios(usuarios: list) -> None:
+def guardar_usuarios(usuarios: list) -> None: #da el formato del json 
     """Guarda la lista de usuarios en el JSON."""
     with open(JSON_PATH, "w", encoding="utf-8") as f:
         json.dump({"employees": usuarios}, f, ensure_ascii=False, indent=2)
 
 
-def generar_id(usuarios: list) -> str:
+def generar_id(usuarios: list) -> str:#genera los ids para cada usuario 
     """Genera un ID único correlativo."""
     if not usuarios:
         return "USR-001"
     ultimo = max(int(u["id"].split("-")[1]) for u in usuarios)
     return f"USR-{ultimo + 1:03d}"
 
-
-# ── Validación de imagen ─────────────────────────────────────────────────────
-
+####verificamos el rostro 
 def verificar_rostro(ruta_imagen: str) -> bool:
     """Verifica que la imagen contenga al menos un rostro detectable."""
-    img = Image.open(ruta_imagen).convert("L")
+    img = Image.open(ruta_imagen).convert("L") #convertimos la imagen capturada a grises 
     arr = np.array(img, dtype=np.uint8)
     rostros = detector.detectMultiScale(arr, scaleFactor=1.1, minNeighbors=5, minSize=(40, 40))
-    return len(rostros) > 0
+    return len(rostros) > 0#retorna el rostro que aparece solo si si se detecta un rostro, sino no hay infromacion que retornar 
 
 
 def mostrar_preview(ruta_imagen: str, nombre: str) -> None:
@@ -105,19 +104,42 @@ def registrar_usuario() -> None:
     departamento = input("  Departamento       : ").strip()
 
     # Imagen
-    print("\n  Ingresa la ruta completa de la foto.")
-    print("  Ejemplo: C:\\Users\\Manuel\\Pictures\\foto.jpg")
-    ruta = input("  Ruta de la imagen  : ").strip().strip('"')
+    print("\nIngresa la ruta de la carpeta con imágenes del usuario")
+    carpeta = input("Carpeta: ").strip().strip('"')
+   # ruta = input("  Ruta de la imagen  : ").strip().strip('"')
+    carpeta_path = Path(carpeta)
 
-    if not Path(ruta).exists():
-        print(f"\n[ERROR] No se encontró el archivo: {ruta}")
+    if not Path(carpeta).exists():
+        print("[ERROR] La carpeta no existe")
         return
 
-    print("\n  Verificando rostro en la imagen...")
-    if not verificar_rostro(ruta):
-        print("[ERROR] No se detectó ningún rostro en la imagen.")
-        print("  Usa una foto donde tu cara sea visible y bien iluminada.")
+    # print("\n  Verificando rostro en la imagen...")
+    # if not verificar_rostro(ruta):
+    #     print("[ERROR] No se detectó ningún rostro en la imagen.")
+    #     print("  Usa una foto donde tu cara sea visible y bien iluminada.")
+    #     return
+
+    imagenes_validas = []
+
+    print("\n  Verificando imágenes en la carpeta...")
+
+    for ruta in carpeta_path.glob("*"):
+
+        if ruta.suffix.lower() not in [".jpg", ".png", ".jpeg"]:
+            continue
+
+        if not verificar_rostro(str(ruta)):
+            print(f"  [ERROR] No se detectó rostro en: {ruta.name}")
+            continue
+
+        print(f"  [OK] Rostro detectado en: {ruta.name}")
+        imagenes_validas.append(ruta)
+
+    if not imagenes_validas:
+        print("\n[ERROR] No hay imágenes válidas en la carpeta.")
         return
+
+    print(f"\n  Total de imágenes válidas: {len(imagenes_validas)}")
 
     print("  [OK] Rostro detectado correctamente.")
 
@@ -128,7 +150,7 @@ def registrar_usuario() -> None:
         "edad": edad,
         "carrera": carrera,
         "departamento": departamento,
-        "imagen": ruta
+        "carpeta": carpeta
     }
 
 
@@ -145,12 +167,9 @@ def registrar_usuario() -> None:
     print(f"  Edad        : {edad} años")
     print(f"  Carrera     : {carrera}")
     print(f"  Departamento: {departamento}")
-    print(f"  Imagen      : {ruta}")
+    print(f"  Imagen      : {carpeta}")
     print(f"  Total en sistema: {len(usuarios)} usuario(s)")
     print(f"{separador}\n")
-
-    # Preview
-    mostrar_preview(ruta, nombre)
 
 
 if __name__ == "__main__":
