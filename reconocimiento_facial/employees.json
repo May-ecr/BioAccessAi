@@ -1,0 +1,12 @@
+{
+  "employees": [
+    {
+      "id": "USR-001",
+      "nombre": "Mayra Elizabeth Cervantes Rios",
+      "edad": 20,
+      "carrera": "ISW",
+      "departamento": "CID",
+      "carpeta": "C:\\Escritorio\\proyecto final\\reconocimientoFacial\\reconocimiento_facial\\data\\elizabeth"
+    }
+  ]
+}
