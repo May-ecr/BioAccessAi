@@ -1,0 +1,28 @@
+{
+  "employees": [
+    {
+      "id": "USR-001",
+      "nombre": "Mayra Elizabeth Cervantes Rios",
+      "edad": 20,
+      "carrera": "ISW",
+      "departamento": "CID",
+      "carpeta": "C:\\Escritorio\\proyecto final\\reconocimientoFacial\\reconocimiento_facial\\data\\elizabeth"
+    },
+    {
+      "id": "USR-002",
+      "nombre": "Jazmin Alejandra Gutierrez Morales",
+      "edad": 20,
+      "carrera": "ISW",
+      "departamento": "CID",
+      "carpeta": "C:\\Escritorio\\proyecto final\\reconocimientoFacial\\reconocimiento_facial\\data\\alejandra"
+    },
+    {
+      "id": "USR-003",
+      "nombre": "Angel Manuel Martinez Pastor",
+      "edad": 21,
+      "carrera": "ISW",
+      "departamento": "CID",
+      "carpeta": "C:\\Escritorio\\proyecto final\\reconocimientoFacial\\reconocimiento_facial\\data\\maniel"
+    }
+  ]
+}
